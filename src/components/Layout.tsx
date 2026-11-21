@@ -23,6 +23,8 @@ export default function Layout() {
             <NavLink to="/alunos" className={linkClass}>Alunos</NavLink>
             <NavLink to="/turmas" className={linkClass}>Turmas</NavLink>
             <NavLink to="/cupons" className={linkClass}>Cupons</NavLink>
+            <NavLink to="/bot/testar" className={linkClass}>Testar bot</NavLink>
+            <NavLink to="/bot/config" className={linkClass}>Prompt do bot</NavLink>
             <button
               onClick={signOut}
               className="rounded-full px-5 py-2 text-sm font-semibold text-slate-500 transition hover:bg-slate-100"

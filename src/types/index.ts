@@ -143,6 +143,69 @@ export type PedidoComRelacoes = Pedido & {
   cupons: { codigo: string } | null
 }
 
+export type ConversaEstado = 'bot' | 'pausado' | 'humano'
+export type ConversaModo = 'automatico' | 'aprovacao'
+export type ConversaCanal = 'whatsapp' | 'instagram' | 'teste'
+
+export type Conversa = {
+  id: string
+  lead_id: string | null
+  canal: ConversaCanal
+  contato_externo_id: string | null
+  estado: ConversaEstado
+  modo: ConversaModo
+  etapa: string | null
+  ultima_msg_lead_em: string | null
+  retomadas_enviadas: number
+  optout: boolean
+  pausado_ate: string | null
+  created_at: string
+}
+
+export type MensagemAutor = 'lead' | 'bot' | 'danilo'
+export type MensagemDirecao = 'entrada' | 'saida'
+
+export type Mensagem = {
+  id: string
+  conversa_id: string
+  direcao: MensagemDirecao
+  autor: MensagemAutor
+  texto: string | null
+  midia_url: string | null
+  canal_msg_id: string | null
+  criado_em: string
+  tokens_entrada: number | null
+  tokens_saida: number | null
+}
+
+export type BotConfig = {
+  id: string
+  versao: number
+  prompt_sistema: string
+  base_conhecimento: string
+  modelo: string
+  modo_padrao: ConversaModo
+  horas_pausa_quando_humano: number
+  ativo: boolean
+  created_at: string
+}
+
+export type FerramentaChamada = {
+  nome: string
+  input: Record<string, unknown>
+  resultado: unknown
+}
+
+export type BotResponderResposta = {
+  ok: boolean
+  mensagens?: string[]
+  modo?: string
+  rascunho?: string
+  pulado?: string
+  ferramentas?: FerramentaChamada[]
+  avisos?: string[]
+}
+
 export type TurmaStatus = 'aberta' | 'esgotada' | 'encerrada'
 
 export type Turma = {

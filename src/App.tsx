@@ -10,6 +10,8 @@ import StudentDetailPage from './components/StudentDetailPage'
 import CuponsPage from './components/CuponsPage'
 import TurmasPage from './components/TurmasPage'
 import PainelPage from './components/PainelPage'
+import BotTestePage from './components/BotTestePage'
+import BotConfigPage from './components/BotConfigPage'
 
 export default function App() {
   return (
@@ -26,6 +28,8 @@ export default function App() {
               <Route path="/cupons" element={<CuponsPage />} />
               <Route path="/turmas" element={<TurmasPage />} />
               <Route path="/painel" element={<PainelPage />} />
+              <Route path="/bot/testar" element={<BotTestePage />} />
+              <Route path="/bot/config" element={<BotConfigPage />} />
             </Route>
           </Route>
           <Route path="/" element={<Navigate to="/pipeline" replace />} />

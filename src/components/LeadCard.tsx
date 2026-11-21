@@ -2,7 +2,13 @@ import React, { useState } from 'react'
 import { supabase } from '../lib/supabase'
 import { daysSince, fillTemplate, messageTemplateFor, whatsappLink, type Canal } from '../lib/whatsapp'
 import { centavosToBRL } from '../lib/currency'
-import type { Curso, Lead, PedidoComRelacoes, PipelineStage, ProdutoInteresse } from '../types'
+import type { Conversa, ConversaModo, Curso, Lead, Mensagem, PedidoComRelacoes, PipelineStage, ProdutoInteresse } from '../types'
+
+const ESTADO_LABEL: Record<Conversa['estado'], string> = {
+  bot: 'Bot ligado',
+  pausado: 'Pausado (aguardando você)',
+  humano: 'Você assumiu',
+}
 
 const PRODUTO_LABEL: Record<ProdutoInteresse, string> = {
   curso_pratico: 'Curso Procedimentos 2.0',
@@ -56,6 +62,11 @@ export default function LeadCard({ lead, cursos, updating, onMoveStage, onMarkPa
 
   const [confirmDelete, setConfirmDelete] = useState(false)
 
+  const [showConversa, setShowConversa] = useState(false)
+  const [conversa, setConversa] = useState<Conversa | null | undefined>(undefined)
+  const [mensagensConversa, setMensagensConversa] = useState<Mensagem[]>([])
+  const [loadingConversa, setLoadingConversa] = useState(false)
+
   const togglePedidos = async () => {
     setShowPedidos(v => !v)
     if (pedidos !== null) return
@@ -67,6 +78,38 @@ export default function LeadCard({ lead, cursos, updating, onMoveStage, onMarkPa
       .order('created_at', { ascending: false })
     setPedidos((data as PedidoComRelacoes[]) || [])
     setLoadingPedidos(false)
+  }
+
+  const toggleConversa = async () => {
+    setShowConversa(v => !v)
+    if (conversa !== undefined) return
+    setLoadingConversa(true)
+    const { data } = await supabase
+      .from('conversas')
+      .select('*')
+      .eq('lead_id', lead.id)
+      .neq('canal', 'teste')
+      .order('created_at', { ascending: false })
+      .limit(1)
+      .maybeSingle()
+    setConversa((data as Conversa) ?? null)
+    if (data) {
+      const { data: msgs } = await supabase.from('mensagens').select('*').eq('conversa_id', data.id).order('criado_em')
+      setMensagensConversa((msgs as Mensagem[]) ?? [])
+    }
+    setLoadingConversa(false)
+  }
+
+  const mudarEstadoConversa = async (estado: Conversa['estado']) => {
+    if (!conversa) return
+    await supabase.from('conversas').update({ estado }).eq('id', conversa.id)
+    setConversa({ ...conversa, estado })
+  }
+
+  const mudarModoConversa = async (modo: ConversaModo) => {
+    if (!conversa) return
+    await supabase.from('conversas').update({ modo }).eq('id', conversa.id)
+    setConversa({ ...conversa, modo })
   }
 
   const copyCheckoutLink = async () => {
@@ -176,6 +219,13 @@ export default function LeadCard({ lead, cursos, updating, onMoveStage, onMarkPa
           className="rounded-full bg-slate-100 px-3 py-1 text-xs font-semibold text-slate-600 transition hover:bg-slate-200"
         >
           {showPedidos ? 'Ocultar pedidos' : 'Pedidos'}
+        </button>
+        <button
+          type="button"
+          onClick={toggleConversa}
+          className="rounded-full bg-slate-100 px-3 py-1 text-xs font-semibold text-slate-600 transition hover:bg-slate-200"
+        >
+          {showConversa ? 'Ocultar bot' : 'Conversa com o bot'}
         </button>
         <button
           type="button"
@@ -292,6 +342,50 @@ export default function LeadCard({ lead, cursos, updating, onMoveStage, onMarkPa
               </span>
             </div>
           ))}
+        </div>
+      )}
+
+      {showConversa && (
+        <div className="space-y-2 rounded-lg bg-slate-50 p-2">
+          {loadingConversa && <p className="text-xs text-slate-500">Carregando...</p>}
+          {conversa === null && <p className="text-xs text-slate-500">Esse lead ainda não conversou com o bot.</p>}
+          {conversa && (
+            <>
+              <div className="flex flex-wrap items-center gap-2">
+                <span className={`rounded-full px-2 py-0.5 text-xs font-semibold ${
+                  conversa.estado === 'bot' ? 'bg-emerald-100 text-emerald-800' : conversa.estado === 'pausado' ? 'bg-amber-100 text-amber-800' : 'bg-slate-200 text-slate-700'
+                }`}>
+                  {ESTADO_LABEL[conversa.estado]}
+                </span>
+                <select
+                  value={conversa.modo}
+                  onChange={e => mudarModoConversa(e.target.value as ConversaModo)}
+                  className="rounded border border-slate-300 px-1.5 py-0.5 text-xs"
+                >
+                  <option value="automatico">Automático</option>
+                  <option value="aprovacao">Aprovação</option>
+                </select>
+                {conversa.estado === 'humano' ? (
+                  <button onClick={() => mudarEstadoConversa('bot')} className="rounded-full bg-emerald-600 px-2 py-0.5 text-xs font-semibold text-white">
+                    Religar bot
+                  </button>
+                ) : (
+                  <button onClick={() => mudarEstadoConversa('humano')} className="rounded-full bg-slate-600 px-2 py-0.5 text-xs font-semibold text-white">
+                    Desligar bot
+                  </button>
+                )}
+              </div>
+              <div className="max-h-48 space-y-1 overflow-y-auto">
+                {mensagensConversa.length === 0 && <p className="text-xs text-slate-400">Sem mensagens ainda.</p>}
+                {mensagensConversa.map(m => (
+                  <div key={m.id} className={`rounded-lg px-2 py-1 text-xs ${m.direcao === 'entrada' ? 'bg-white' : 'bg-iemesp-900/5'}`}>
+                    <span className="font-semibold text-slate-500">{m.autor}: </span>
+                    <span className="text-slate-700">{m.texto}</span>
+                  </div>
+                ))}
+              </div>
+            </>
+          )}
         </div>
       )}
     </div>
