@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from 'react'
 import { supabase } from '../lib/supabase'
 import { centavosToBRL } from '../lib/currency'
-import type { GastoMidia, Lead } from '../types'
+import type { Conversa, GastoMidia, Lead } from '../types'
 
 type Periodo = 7 | 30 | 90
 
@@ -25,6 +25,7 @@ export default function PainelPage() {
   const [periodo, setPeriodo] = useState<Periodo>(7)
   const [leads, setLeads] = useState<Lead[]>([])
   const [gastos, setGastos] = useState<GastoMidia[]>([])
+  const [emRetomada, setEmRetomada] = useState<Conversa[]>([])
   const [loading, setLoading] = useState(true)
   const [message, setMessage] = useState('')
 
@@ -40,9 +41,10 @@ export default function PainelPage() {
     desde.setDate(desde.getDate() - periodo)
     const desdeData = desde.toISOString().slice(0, 10)
 
-    const [leadsRes, gastosRes] = await Promise.all([
+    const [leadsRes, gastosRes, retomadaRes] = await Promise.all([
       supabase.from('leads').select('*').gte('created_at', desde.toISOString()),
       supabase.from('gastos_midia').select('*').gte('data', desdeData).order('data', { ascending: false }),
+      supabase.from('conversas').select('*').eq('canal', 'whatsapp').eq('estado', 'bot').gt('retomadas_enviadas', 0),
     ])
 
     if (leadsRes.error) setMessage(`Erro ao carregar leads: ${leadsRes.error.message}`)
@@ -51,6 +53,7 @@ export default function PainelPage() {
 
     setLeads((leadsRes.data as Lead[]) || [])
     setGastos((gastosRes.data as GastoMidia[]) || [])
+    setEmRetomada((retomadaRes.data as Conversa[]) || [])
     setLoading(false)
   }
 
@@ -155,6 +158,14 @@ export default function PainelPage() {
               <p className="mt-1 text-3xl font-bold text-iemesp-900">{centavosToBRL(totalGastoCentavos)}</p>
             </div>
           </div>
+
+          {emRetomada.length > 0 && (
+            <div className="mt-4 rounded-2xl border border-amber-200 bg-amber-50 p-4">
+              <p className="text-sm font-semibold text-amber-800">
+                {emRetomada.length} lead{emRetomada.length === 1 ? '' : 's'} em retomada agora (bot tentando reengajar quem parou de responder)
+              </p>
+            </div>
+          )}
 
           <div className="mt-6 overflow-x-auto rounded-2xl bg-white p-5 shadow">
             <h2 className="font-poppins font-semibold text-iemesp-900">Por canal</h2>

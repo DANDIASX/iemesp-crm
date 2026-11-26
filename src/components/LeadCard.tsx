@@ -357,6 +357,11 @@ export default function LeadCard({ lead, cursos, updating, onMoveStage, onMarkPa
                 }`}>
                   {ESTADO_LABEL[conversa.estado]}
                 </span>
+                {conversa.retomadas_enviadas > 0 && (
+                  <span className="rounded-full bg-amber-100 px-2 py-0.5 text-xs font-semibold text-amber-800">
+                    Retomada {conversa.retomadas_enviadas} de 3 enviada
+                  </span>
+                )}
                 <select
                   value={conversa.modo}
                   onChange={e => mudarModoConversa(e.target.value as ConversaModo)}
