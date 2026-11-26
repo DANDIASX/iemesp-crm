@@ -1,6 +1,6 @@
 import React, { useState } from 'react'
 import { supabase } from '../lib/supabase'
-import { daysSince, fillTemplate, messageTemplateFor, whatsappLink, type Canal } from '../lib/whatsapp'
+import { daysSince, fillTemplate, messageTemplateFor, retomadaTemplate, whatsappLink, type Canal, type DiaRetomada } from '../lib/whatsapp'
 import { centavosToBRL } from '../lib/currency'
 import type { Conversa, ConversaModo, Curso, Lead, Mensagem, PedidoComRelacoes, PipelineStage, ProdutoInteresse } from '../types'
 
@@ -47,6 +47,7 @@ type Props = {
 
 export default function LeadCard({ lead, cursos, updating, onMoveStage, onMarkPaid, onDelete }: Props) {
   const [canal, setCanal] = useState<Canal>('whatsapp')
+  const [mensagemEscolhida, setMensagemEscolhida] = useState<'padrao' | DiaRetomada>('padrao')
   const [showPedidos, setShowPedidos] = useState(false)
   const [pedidos, setPedidos] = useState<PedidoComRelacoes[] | null>(null)
   const [loadingPedidos, setLoadingPedidos] = useState(false)
@@ -121,12 +122,11 @@ export default function LeadCard({ lead, cursos, updating, onMoveStage, onMarkPa
   }
 
   const copyMessage = async () => {
-    const template = messageTemplateFor(lead.pipeline_stage, canal)
-    if (!template) return
-    await navigator.clipboard.writeText(fillTemplate(template, lead))
+    if (!mensagemPronta) return
+    await navigator.clipboard.writeText(mensagemPronta)
   }
 
-  const template = messageTemplateFor(lead.pipeline_stage, canal)
+  const template = mensagemEscolhida === 'padrao' ? messageTemplateFor(lead.pipeline_stage, canal) : retomadaTemplate(mensagemEscolhida)
   const mensagemPronta = template ? fillTemplate(template, lead) : null
 
   return (
@@ -165,9 +165,9 @@ export default function LeadCard({ lead, cursos, updating, onMoveStage, onMarkPa
         <option value="perdido">Perdido</option>
       </select>
 
-      {template && (
+      {
         <div className="rounded-lg bg-slate-50 p-2 space-y-1.5">
-          <div className="flex gap-1">
+          <div className="flex flex-wrap gap-1">
             <button
               type="button"
               onClick={() => setCanal('whatsapp')}
@@ -182,6 +182,16 @@ export default function LeadCard({ lead, cursos, updating, onMoveStage, onMarkPa
             >
               Instagram
             </button>
+            <select
+              value={mensagemEscolhida}
+              onChange={e => setMensagemEscolhida(e.target.value === 'padrao' ? 'padrao' : (Number(e.target.value) as DiaRetomada))}
+              className="rounded-full border border-slate-200 bg-white px-2 py-0.5 text-xs"
+            >
+              <option value="padrao">Mensagem da etapa</option>
+              <option value={1}>Retomada dia 1</option>
+              <option value={3}>Retomada dia 3</option>
+              <option value={7}>Retomada dia 7</option>
+            </select>
           </div>
           {canal === 'instagram' && lead.instagram && (
             <p className="text-xs font-semibold text-purple-700">{lead.instagram}</p>
@@ -189,28 +199,34 @@ export default function LeadCard({ lead, cursos, updating, onMoveStage, onMarkPa
           {canal === 'instagram' && !lead.instagram && (
             <p className="text-xs text-amber-600">Lead não informou o Instagram.</p>
           )}
-          <p className="text-xs text-slate-600 whitespace-pre-wrap">{mensagemPronta}</p>
-          <div className="flex flex-wrap gap-1.5">
-            {canal === 'whatsapp' && (
-              <a
-                href={whatsappLink(lead.telefone, mensagemPronta!)}
-                target="_blank"
-                rel="noreferrer"
-                className="rounded-full bg-[#25D366] px-3 py-1 text-xs font-semibold text-white transition hover:opacity-90"
-              >
-                Abrir WhatsApp
-              </a>
-            )}
-            <button
-              type="button"
-              onClick={copyMessage}
-              className="rounded-full bg-slate-200 px-3 py-1 text-xs font-semibold text-slate-700 transition hover:bg-slate-300"
-            >
-              Copiar mensagem
-            </button>
-          </div>
+          {mensagemPronta ? (
+            <>
+              <p className="text-xs text-slate-600 whitespace-pre-wrap">{mensagemPronta}</p>
+              <div className="flex flex-wrap gap-1.5">
+                {canal === 'whatsapp' && (
+                  <a
+                    href={whatsappLink(lead.telefone, mensagemPronta)}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="rounded-full bg-[#25D366] px-3 py-1 text-xs font-semibold text-white transition hover:opacity-90"
+                  >
+                    Abrir WhatsApp
+                  </a>
+                )}
+                <button
+                  type="button"
+                  onClick={copyMessage}
+                  className="rounded-full bg-slate-200 px-3 py-1 text-xs font-semibold text-slate-700 transition hover:bg-slate-300"
+                >
+                  Copiar mensagem
+                </button>
+              </div>
+            </>
+          ) : (
+            <p className="text-xs text-slate-400">Sem mensagem padrão pra essa etapa — escolha uma retomada acima.</p>
+          )}
         </div>
-      )}
+      }
 
       <div className="flex flex-wrap gap-1.5">
         <button

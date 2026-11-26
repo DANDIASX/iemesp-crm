@@ -30,6 +30,19 @@ export function messageTemplateFor(stage: PipelineStage, canal: Canal = 'whatsap
   return tabela[stage] ?? null
 }
 
+// Mesmos textos pensados pros modelos de retomada (dia 1/3/7) — pra mandar manualmente
+// pelo CRM, do mesmo jeito que já faz hoje, enquanto os modelos oficiais não são aprovados.
+export type DiaRetomada = 1 | 3 | 7
+const RETOMADA_TEMPLATES: Record<DiaRetomada, string> = {
+  1: 'Oi, {{nome}}! Passando pra saber se ficou alguma dúvida sobre o curso Procedimentos 2.0. Posso te ajudar com mais alguma coisa?',
+  3: 'Oi, {{nome}}! Separei a apresentação do Procedimentos 2.0 caso queira dar uma olhada com calma. Posso te mandar?',
+  7: 'Oi, {{nome}}! Teria interesse em aprender com a gente os procedimentos mais importantes na emergência? Sem problema se não for, pode me avisar 😉',
+}
+
+export function retomadaTemplate(dia: DiaRetomada): string {
+  return RETOMADA_TEMPLATES[dia]
+}
+
 export function fillTemplate(template: string, lead: Lead): string {
   const primeiroNome = lead.nome.trim().split(/\s+/)[0] || lead.nome
   return template.replaceAll('{{nome}}', primeiroNome)
