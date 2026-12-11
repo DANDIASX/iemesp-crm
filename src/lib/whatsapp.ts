@@ -43,6 +43,12 @@ export function retomadaTemplate(dia: DiaRetomada): string {
   return RETOMADA_TEMPLATES[dia]
 }
 
+// Mensagem da campanha de fim de ano — enviada manualmente (junto com a imagem
+// da promoção, anexada à mão), pelo mesmo motivo das retomadas: evita precisar
+// de um modelo aprovado pelo Meta pra puxar assunto com quem não respondeu há 24h.
+export const PROMO_NATAL_TEMPLATE =
+  'Oi, {{nome}}! Chegou nossa Promoção de Natal 🎄 O curso Procedimentos 2.0 (via aérea, acesso venoso central e ventilação mecânica, com emergencistas de verdade) está com condição especial até 01/01: R$ 1.799 no Pix ou até 6x de R$ 319 no cartão. Turmas em 23/01 e 20/02/2027. Quer que eu te mande o link de inscrição?'
+
 export function fillTemplate(template: string, lead: Lead): string {
   const primeiroNome = lead.nome.trim().split(/\s+/)[0] || lead.nome
   return template.replaceAll('{{nome}}', primeiroNome)

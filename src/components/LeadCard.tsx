@@ -1,6 +1,6 @@
 import React, { useState } from 'react'
 import { supabase } from '../lib/supabase'
-import { daysSince, fillTemplate, messageTemplateFor, retomadaTemplate, whatsappLink, type Canal, type DiaRetomada } from '../lib/whatsapp'
+import { daysSince, fillTemplate, messageTemplateFor, PROMO_NATAL_TEMPLATE, retomadaTemplate, whatsappLink, type Canal, type DiaRetomada } from '../lib/whatsapp'
 import { centavosToBRL } from '../lib/currency'
 import type { Conversa, ConversaModo, Curso, Lead, Mensagem, PedidoComRelacoes, PipelineStage, ProdutoInteresse } from '../types'
 
@@ -47,7 +47,7 @@ type Props = {
 
 export default function LeadCard({ lead, cursos, updating, onMoveStage, onMarkPaid, onDelete }: Props) {
   const [canal, setCanal] = useState<Canal>('whatsapp')
-  const [mensagemEscolhida, setMensagemEscolhida] = useState<'padrao' | DiaRetomada>('padrao')
+  const [mensagemEscolhida, setMensagemEscolhida] = useState<'padrao' | 'promo_natal' | DiaRetomada>('padrao')
   const [showPedidos, setShowPedidos] = useState(false)
   const [pedidos, setPedidos] = useState<PedidoComRelacoes[] | null>(null)
   const [loadingPedidos, setLoadingPedidos] = useState(false)
@@ -126,7 +126,10 @@ export default function LeadCard({ lead, cursos, updating, onMoveStage, onMarkPa
     await navigator.clipboard.writeText(mensagemPronta)
   }
 
-  const template = mensagemEscolhida === 'padrao' ? messageTemplateFor(lead.pipeline_stage, canal) : retomadaTemplate(mensagemEscolhida)
+  const template =
+    mensagemEscolhida === 'padrao' ? messageTemplateFor(lead.pipeline_stage, canal)
+    : mensagemEscolhida === 'promo_natal' ? PROMO_NATAL_TEMPLATE
+    : retomadaTemplate(mensagemEscolhida)
   const mensagemPronta = template ? fillTemplate(template, lead) : null
 
   return (
@@ -184,13 +187,17 @@ export default function LeadCard({ lead, cursos, updating, onMoveStage, onMarkPa
             </button>
             <select
               value={mensagemEscolhida}
-              onChange={e => setMensagemEscolhida(e.target.value === 'padrao' ? 'padrao' : (Number(e.target.value) as DiaRetomada))}
+              onChange={e => {
+                const v = e.target.value
+                setMensagemEscolhida(v === 'padrao' || v === 'promo_natal' ? v : (Number(v) as DiaRetomada))
+              }}
               className="rounded-full border border-slate-200 bg-white px-2 py-0.5 text-xs"
             >
               <option value="padrao">Mensagem da etapa</option>
               <option value={1}>Retomada dia 1</option>
               <option value={3}>Retomada dia 3</option>
               <option value={7}>Retomada dia 7</option>
+              <option value="promo_natal">Promoção de Natal</option>
             </select>
           </div>
           {canal === 'instagram' && lead.instagram && (
@@ -201,6 +208,11 @@ export default function LeadCard({ lead, cursos, updating, onMoveStage, onMarkPa
           )}
           {mensagemPronta ? (
             <>
+              {mensagemEscolhida === 'promo_natal' && (
+                <p className="text-xs font-semibold text-amber-700">
+                  Lembre de anexar a imagem da promoção no WhatsApp antes de enviar — o link abaixo só preenche o texto.
+                </p>
+              )}
               <p className="text-xs text-slate-600 whitespace-pre-wrap">{mensagemPronta}</p>
               <div className="flex flex-wrap gap-1.5">
                 {canal === 'whatsapp' && (
